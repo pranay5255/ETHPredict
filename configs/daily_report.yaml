@@ -1,0 +1,48 @@
+# Daily New York-session report (issue #66). Read-only decision support; nothing here
+# is a trading instruction or validated edge.
+#
+# Delivery = ny_session_open - deliver_minutes_before, on the America/New_York wall
+# clock (DST-aware). Generation starts generate_minutes_before_delivery earlier.
+# After changing any of these three times, re-run scripts/daily_report/install_schedule.sh
+# so the scheduler fires at the new generation time.
+timezone: America/New_York
+ny_session_open: "07:00"        # ICT New York AM killzone open
+deliver_minutes_before: 60       # -> 06:00 ET
+generate_minutes_before_delivery: 20  # -> 05:40 ET
+session_hours: 3                 # NY AM session window used for the session vol forecast
+
+symbols: [BTC, ETH]
+
+# Paths are relative to DAILY_REPORT_HOME (defaults to the repo checkout).
+lake_root: data/lake/live_report
+reports_root: reports
+logs_root: logs/daily_report
+
+# Data refresh (public Lighter mainnet endpoints only).
+history_days: 120
+request_pause_seconds: 0.6
+max_5m_staleness_minutes: 10
+calendar:
+  enabled: true
+  url: https://nfs.faireconomy.media/ff_calendar_thisweek.json
+  currencies: [USD]
+  impacts: [High, Medium]
+
+# Report engine.
+risk_per_trade_usd: 50
+fade:
+  rule_version: fade-v0
+  z_threshold: 1.5
+  stop_atr_mult: 1.5
+  timeout_hours: 72
+fvg_max_listed: 4
+har:
+  fit_days: 90
+  qlike_days: 30
+
+# Delivery.
+telegram_target: telegram
+narrative:
+  enabled: true
+  model: "openrouter/deepseek/deepseek-v4.1-flash-1017#high"
+  timeout_seconds: 60
