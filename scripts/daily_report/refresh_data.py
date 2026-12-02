@@ -260,7 +260,9 @@ class CountingClient(PoliteLighterClient):
 def _backfill_running() -> bool:
     """True when a lighter backfill other than this process is running."""
     try:
-        result = subprocess.run(["pgrep", "-f", "lighter_backfill_lake"],
+        # Match only Python processes running the backfill, not shells or agents whose
+        # command line merely mentions the script name.
+        result = subprocess.run(["pgrep", "-f", r"^[^ ]*python[0-9.]* .*lighter_backfill_lake"],
                                 capture_output=True, text=True, check=False)
     except OSError:
         return False

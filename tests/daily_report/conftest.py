@@ -12,19 +12,19 @@ BASE = {"BTC": 90_000.0, "ETH": 3_000.0}
 
 def synthetic_5m(symbol: str, start: str, end: str, seed: int) -> pd.DataFrame:
     index = pd.date_range(start, end, freq="5min", tz="UTC", inclusive="left")
-    rng = np.random.default_rng(seed)
+    steps_rng, spread_rng, volume_rng = (np.random.default_rng([seed, k]) for k in range(3))
     n = len(index)
     t = np.arange(n)
     # Slow trend + daily cycle + volatility clustering; deterministic for a seed.
     vol = 0.0012 * (1 + 0.5 * np.sin(2 * np.pi * t / (288 * 9)))
-    steps = rng.standard_normal(n) * vol + 0.00002 + 0.0004 * np.sin(2 * np.pi * t / 288) / 288
+    steps = steps_rng.standard_normal(n) * vol + 0.00002 + 0.0004 * np.sin(2 * np.pi * t / 288) / 288
     close = BASE[symbol] * np.exp(np.cumsum(steps))
     open_ = np.r_[close[0], close[:-1]]
-    spread = np.abs(rng.standard_normal(n)) * vol * close * 0.6
+    spread = np.abs(spread_rng.standard_normal(n)) * vol * close * 0.6
     high = np.maximum(open_, close) + spread
     low = np.minimum(open_, close) - spread
     frame = pd.DataFrame({"timestamp_ms": index.as_unit("ms").asi8, "open": open_, "high": high, "low": low,
-                          "close": close, "volume": 1.0 + rng.random(n)})
+                          "close": close, "volume": 1.0 + volume_rng.random(n)})
     return frame.round({"open": 4, "high": 4, "low": 4, "close": 4, "volume": 6})
 
 
@@ -53,7 +53,7 @@ def build_synthetic_lake(root: Path, start="2026-08-01T00:00Z", end="2026-12-03T
         hours = aggregate(five, "1h")[["timestamp_ms"]].copy()
         phase = np.arange(len(hours))
         hours["rate"] = np.round(0.0012 + 0.0008 * np.sin(phase / 50.0), 6)
-        hours["direction"] = np.where(np.sin(phase / 50.0) > -1.4, "long", "short")
+        hours["direction"] = np.where(np.sin(phase / 50.0) > -0.6, "long", "short")
         hours["value"] = 0.0
         write_partitions(hours, root / symbol / "fundings_1h")
     calendar = {"status": "ok", "source": "https://calendar.invalid/week.json",

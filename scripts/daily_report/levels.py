@@ -16,6 +16,10 @@ import pandas as pd
 from scripts.daily_report.common import window_utc
 
 FIVE_MINUTES = pd.Timedelta(minutes=5)
+# "Opposite level" for fade-v0: the other end of the same range (PDH<->PDL, Asia H<->L, ...).
+OPPOSITE = {"prior_day_high": "prior_day_low", "prior_week_high": "prior_week_low",
+            "asia_high": "asia_low", "london_high": "london_low"}
+OPPOSITE.update({low: high for high, low in list(OPPOSITE.items())})
 
 LevelMap = dict[str, dict]
 
@@ -246,6 +250,13 @@ def unfilled_fvgs(fvgs: list[dict], price: float | None, max_listed: int = 4) ->
     return out[:max_listed]
 
 
+def _opposite(entry_name: str, priced: list[tuple[str, float]],
+              targets: list[tuple[str, float]]) -> tuple[str, float] | None:
+    """The entry's paired range level if it lies on the target side of price, else None."""
+    pair = OPPOSITE.get(entry_name)
+    return next(((name, value) for name, value in targets if name == pair), None)
+
+
 def fade_candidates(
     price: float | None,
     z: float | None,
@@ -272,10 +283,16 @@ def fade_candidates(
         for level in (levels or [])
         if level.get("price") is not None
     ]
+    # Entries sit on liquidity of the fade side: highs for a short-side fade, lows for a long-side one.
+    # Levels given without a "side" (e.g. plain name/price lists) may serve as entries on either side.
+    sides = {level["name"]: level.get("side") for level in (levels or [])}
+
+    def entry_ok(name: str, wanted: str) -> bool:
+        return sides.get(name) in (None, wanted)
 
     if z >= z_threshold:
         side = "short"
-        entries = [(name, value) for name, value in priced if value > price]
+        entries = [(name, value) for name, value in priced if value > price and entry_ok(name, "high")]
         if not entries:
             return []
         swept_entries = [(name, value) for name, value in entries if name in swept]
@@ -283,11 +300,11 @@ def fade_candidates(
         targets = [(name, value) for name, value in priced if value < price]
         if not targets:
             return []
-        target_name, target = max(targets, key=lambda item: item[1])
+        target_name, target = _opposite(entry_name, priced, targets) or max(targets, key=lambda item: item[1])
         stop = entry + stop_atr_mult * atr
     else:
         side = "long"
-        entries = [(name, value) for name, value in priced if value < price]
+        entries = [(name, value) for name, value in priced if value < price and entry_ok(name, "low")]
         if not entries:
             return []
         swept_entries = [(name, value) for name, value in entries if name in swept]
@@ -295,7 +312,7 @@ def fade_candidates(
         targets = [(name, value) for name, value in priced if value > price]
         if not targets:
             return []
-        target_name, target = min(targets, key=lambda item: item[1])
+        target_name, target = _opposite(entry_name, priced, targets) or min(targets, key=lambda item: item[1])
         stop = entry - stop_atr_mult * atr
 
     risk_per_unit = abs(entry - stop)

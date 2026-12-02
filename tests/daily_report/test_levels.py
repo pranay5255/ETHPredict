@@ -141,15 +141,17 @@ def fade(z, swept, price=101.0):
 
 def test_fade_short_prefers_swept_level():
     (c,) = fade(2.0, {"prior_day_high"})
-    assert c["side"] == "short" and c["entry"] == 110.0 and c["stop"] == 116.0 and c["target"] == 97.0
-    assert c["entry_level"] == "prior_day_high" and c["entry_swept"] is True and c["target_level"] == "london_low"
-    assert c["r_multiple"] == pytest.approx(13 / 6)
+    # Target = the opposite end of the entry's own range (prior day low), not the nearest level.
+    assert c["side"] == "short" and c["entry"] == 110.0 and c["stop"] == 116.0 and c["target"] == 95.0
+    assert c["entry_level"] == "prior_day_high" and c["entry_swept"] is True and c["target_level"] == "prior_day_low"
+    assert c["r_multiple"] == pytest.approx(15 / 6)
     assert c["size_units"] == pytest.approx(50 / 6) and c["notional_usd"] == pytest.approx(50 / 6 * 110)
     assert c["risk_usd"] == 50.0 and c["rule_version"] == "fade-v0"
     assert pd.Timestamp(c["valid_until_utc"]) == GEN + pd.Timedelta(hours=72)
 
 
 def test_fade_short_nearest_level_without_sweep():
+    # asia_high has no asia_low in LEVELS: fall back to the nearest level below price.
     (c,) = fade(2.0, set())
     assert (c["entry"], c["stop"], c["target"]) == (104.0, 110.0, 97.0)
     assert c["r_multiple"] == pytest.approx(7 / 6)
@@ -169,3 +171,26 @@ def test_fade_requires_stretch_and_data():
     assert fade(2.0, set(), price=90.0) == []
     # No level on the target side -> no candidate.
     assert fade(2.0, set(), price=94.0) == []
+
+
+def test_fade_entries_respect_level_side():
+    sided = [{"name": "asia_high", "price": 102.0, "side": "high"},
+             {"name": "asia_low", "price": 99.0, "side": "low"},
+             {"name": "london_low", "price": 100.5, "side": "low"},
+             {"name": "midnight_open", "price": 100.0, "side": "open"},
+             {"name": "london_high", "price": 103.0, "side": "high"}]
+    kw = dict(atr=4.0, levels=sided, swept=set(), z_threshold=1.5, stop_atr_mult=1.5, risk_usd=50.0,
+              rule_version="fade-v0", timeout_hours=72, generated_at=GEN)
+    (c,) = lv.fade_candidates(price=101.0, z=-2.0, **kw)
+    # london_low (100.5) is the nearest low-side level below price; its pair london_high is the target.
+    assert (c["entry_level"], c["target_level"]) == ("london_low", "london_high")
+    (c,) = lv.fade_candidates(price=101.0, z=2.0, **kw)
+    assert (c["entry_level"], c["target_level"]) == ("asia_high", "asia_low")
+
+
+def test_fade_long_uses_paired_range_level():
+    lv_levels = LEVELS + [{"name": "london_high", "price": 106.0}]
+    (c,) = lv.fade_candidates(price=101.0, z=-2.0, atr=4.0, levels=lv_levels, swept=set(), z_threshold=1.5,
+                              stop_atr_mult=1.5, risk_usd=50.0, rule_version="fade-v0", timeout_hours=72,
+                              generated_at=GEN)
+    assert (c["entry_level"], c["target_level"], c["target"]) == ("london_low", "london_high", 106.0)
