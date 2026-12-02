@@ -24,8 +24,8 @@ def report(report_cfg):
 def test_headline_fits_and_covers_each_symbol(report):
     text = ft.headline(report)
     assert len(text) <= LIMIT
-    for needle in ("BTC", "ETH", "2026-12-03", "HYPOTHESIS", "baseline", "ATR", "z ", "Asia", "London",
-                   "PDH", "PDL", "Read-only"):
+    for needle in ("BTC", "ETH", "Thu 3 Dec 2026", "hypothesis", "baseline", "ATR", "Asia", "London",
+                   "Day high", "Day low", "Week high", "PRICE NOW", "Trend", "Funding", "Read-only"):
         assert needle in text, needle
     assert "min old" in text  # data freshness per symbol
     lower = text.lower()
@@ -37,7 +37,31 @@ def test_headline_watchlist_candidate_is_shown(report_cfg):
     report_cfg["fade"] = {**report_cfg["fade"], "z_threshold": 0.0}
     rep = br.build_report(report_cfg, AS_OF)
     text = ft.headline(rep)
-    assert "fade-v0" in text and "limit" in text and "stop" in text and "target" in text
+    assert "fade-v0 idea" in text and "not validated" in text and "Stop" in text and "Target" in text
+    assert "R " in text and "risk" in text
+
+
+def _balanced(text):
+    import re
+    stack = []
+    for closing, tag in re.findall(r"<(/?)(\w+)[^>]*>", text):
+        if closing:
+            assert stack and stack.pop() == tag, text
+        else:
+            stack.append(tag)
+    assert not stack
+
+
+def test_headline_is_telegram_html(report_cfg, report):
+    report_cfg["fade"] = {**report_cfg["fade"], "z_threshold": 0.0}
+    for rep in (report, br.build_report(report_cfg, AS_OF)):
+        text = ft.headline(rep, test=True, narrative="Calm <start> & quiet.")
+        _balanced(text)
+        assert "&lt;start&gt; &amp; quiet" in text  # dynamic text is escaped
+        assert "_" not in text.replace("fade-v0", "")  # no raw snake_case keys reach Telegram
+        tags = set(__import__("re").findall(r"</?(\w+)", text))
+        assert tags <= {"b", "i", "pre", "code", "blockquote"}, tags
+    _balanced(ft.failure_notice("build_report", "Traceback <x> & y", "2026-12-02", "2026-12-03"))
 
 
 def test_stale_and_test_prefix(report_cfg):
@@ -93,6 +117,8 @@ def test_check_narrative_numbers_must_come_from_json(report):
     assert ok, reasons
     ok, reasons = nv.check_narrative("BTC H4 and ATR14 over 7d and 24h.", report)
     assert ok, reasons  # digits inside names are not numeric claims
+    ok, reasons = nv.check_narrative("BTC z_sma20_atr is low.", report)
+    assert not ok and any("z_sma20_atr" in r for r in reasons)
     ok, reasons = nv.check_narrative("BTC may reach 123456.78 today.", report)
     assert not ok and any("123456.78" in r for r in reasons)
 

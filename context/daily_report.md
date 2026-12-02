@@ -11,9 +11,9 @@ support described in #65, built from scoped slices of #43 (live data) and #45 (c
 | --- | --- | --- |
 | Lock | `scripts/daily_report/run_daily.sh` (`flock logs/daily_report/run.lock`) | — |
 | Refresh | `scripts/daily_report/refresh_data.py` (reuses `scripts/lighter_backfill_lake.py`) | `data/lake/live_report/<SYM>/<dataset>/<YYYY-MM>.parquet`, `_manifest.json`, `_calendar/latest.json` |
-| Build | `scripts/daily_report/build_report.py` (+ `indicators.py`, `levels.py`, `ledger.py`) | `reports/<date>/report.json`, `report.md`, `signals_scored.csv`; appends `reports/signals_ledger.csv` |
-| Format | `scripts/daily_report/format_telegram.py` (+ optional `narrative.py`) | `logs/daily_report/<run>/message_1.txt`, `message_2.txt`, `narrative.json` |
-| Send | `hermes send -t telegram` at the delivery time | headline message + `report.md` as a file attachment |
+| Build | `scripts/daily_report/build_report.py` (+ `indicators.py`, `levels.py`, `ledger.py`; Markdown via `render_md.py`) | `reports/<date>/report.json`, `report.md`, `signals_scored.csv`; appends `reports/signals_ledger.csv` |
+| Format | `scripts/daily_report/format_telegram.py` (+ optional `narrative.py`; wording via `present.py`) | `logs/daily_report/<run>/message_1.txt`, `message_2.txt`, `narrative.json` |
+| Send | `hermes send -t telegram` at the delivery time | the brief (Telegram HTML) + `report.md` as a file attachment |
 
 The first refresh loads the trailing 120 days (about 900 paced requests). Later runs fetch only bars after
 the last stored one, a handful of requests. Requests are sequential, at least 0.6 s apart, and 1.5 s apart
@@ -119,12 +119,34 @@ cd /root/ethpredict/daily-report && git tag daily-report-v0.N+1 && git push orig
 /root/ethpredict/daily-report-pinned/scripts/daily_report/install_schedule.sh  # only if the timing changed
 ```
 
+## What the owner sees
+
+1. **The brief** (`format_telegram.py`). It is Telegram HTML: Hermes sends any text containing tags with
+   `parse_mode=HTML`, and anything else as Markdown, which turned `prior_day_low` into italics in v0.3. Per
+   symbol it shows the price, trend icons, a one-line stretch reading ("near its 20-day average (−0.62 ATR)"),
+   the daily range, NY-session volatility against its 30-day usual ("quieter than usual"), funding, and a
+   monospace **level ladder** with `▶ PRICE NOW` placed among today's levels, % distance and ⚡ for levels
+   swept in the last 24h. A fade-v0 idea, when there is one, is a small monospace card. All dynamic text is
+   escaped; a test checks the tags balance and that no snake_case key reaches Telegram.
+2. **The full report** (`render_md.py`, attached as `report.md`). GFM tables for the at-a-glance comparison,
+   regime, levels, FVGs, sweeps, volatility, funding, calendar and ledger; box-drawing text diagrams in
+   ```` ```text ```` blocks for the day's timeline, the level map and the **fade-v0 decision flowchart**
+   (stretched? → direction → entry → stop → target → R). Mermaid is not used, because Telegram's in-app
+   Markdown viewer does not render it; the text diagrams render everywhere.
+
+`present.py` holds the shared wording (level names, stretch and volatility phrases, price formatting), so the
+brief, the full report and the narrative prompt describe things the same way. It only rewords numbers that
+are already in `report.json`.
+
 ## Optional narrative
 
 When `narrative.enabled` is set, the worker model (`opencode run` with stdin closed, a 60 s budget split over
-2 attempts; `#high` reasoning was too slow) writes 2–4 sentences from a rounded subset of the report JSON. `narrative.py` rejects the paragraph if it contains any number that is not in the JSON or
-uses the words buy, sell, long or short. On rejection, timeout or error, the template text goes out without
-a narrative, and `narrative.json` in the run directory records why.
+2 attempts; `#high` reasoning was too slow) writes 2–3 plain sentences shown as a quote at the top of the
+brief. Its input is `narrative.prompt_facts()`: plain-English facts with comparisons already worded
+("quieter than usual"), because given raw fields the model confused the QLIKE score with a volatility level.
+`narrative.py` rejects the paragraph if it contains a number that is neither in the report JSON nor in those
+facts, a field name with an underscore, or the words buy, sell, long or short. On rejection, timeout or error,
+the brief goes out without a narrative, and `narrative.json` in the run directory records why.
 
 ## Known gaps (v0)
 
@@ -138,5 +160,5 @@ a narrative, and `narrative.json` in the run directory records why.
 - Incremental refresh does not re-check gaps inside data it has already stored. The manifest reports
   `missing_intervals` per dataset.
 - The calendar comes from one free feed that covers this week only, with no fallback.
-- The checker rejects about 1 in 3 narratives (typically a number such as "7 days" that is not in the JSON).
-  Those days are sent without a narrative.
+- The checker still rejects some narratives (in v0.3 about 1 in 3, typically a number such as "24 hours" that is
+  not in the JSON; 4 of 4 samples passed with the v0.4 prompt). Those days are sent without a narrative.

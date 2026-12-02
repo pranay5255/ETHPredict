@@ -1,87 +1,306 @@
-# NY session report — 2026-12-03 (America/New_York)
+# 🗽 NY Session Report — Thu 3 Dec 2026
 
-Generated 05:40 ET · delivery 06:00 ET · session opens 07:00 ET
+> **Read-only decision support. Nothing here is a trading instruction or a validated edge.**
+> Generated 05:40 ET · delivered 06:00 ET · NY AM session 07:00–10:00 ET · all times America/New_York
 
-Read-only decision support. Nothing here is a trading instruction or a validated edge.
+## At a glance
 
-## BTC
+|  | ₿ BTC | Ξ ETH |
+| :-- | --: | --: |
+| **Price** | **136,373** | **7,036.80** |
+| **Daily trend** | 📉 down | 📈 up |
+| **4h trend** | 📉 down | 📈 up |
+| **Stretch (z)** | −1.92 **stretched** | +2.94 **stretched** |
+| **Daily range (ATR)** | 3.02% ($4,109) | 2.90% ($203) |
+| **NY session vol** | 0.36% · quieter than usual | 0.51% · quieter than usual |
+| **Funding (7d avg)** | longs pay 0.0017%/h ↑ | longs pay 0.0017%/h ↑ |
+| **fade-v0 idea** | long-side at 135,798 (R 0.14) | short-side at 7,038.38 (R 0.45) |
+| **Data** | ✅ 0 min old | ✅ 0 min old |
 
-### Regime `descriptive`
-- Daily: trend down · close 135,834.17 vs SMA20 143,738.50 (5-bar slope -1.46%) · %B 0.08
-- 4h: trend down · close 136,061.30 vs EMA50 139,418.60 · above EMA50 no · %B 0.30
-- ATR(14): $4,108.86 (3.02%) · z -1.92 · stretched yes
+## Today's timeline (ET)
 
-### Levels (ICT) `descriptive`
-- Session levels:
-  - prior_day_high: 136,622.21 (high)
-  - prior_day_low: 135,096.02 (low)
-  - prior_week_high: 148,379.60 (high)
-  - prior_week_low: 134,680.16 (low)
-  - midnight_open: 135,834.17 (open)
-  - asia_high: 136,212.30 (high)
-  - asia_low: 135,096.02 (low)
-  - london_high: 136,648.14 (high)
-  - london_low: 135,797.65 (low)
-- FVG 4h (unfilled): bullish 134,420.72-135,772.75 (distance 599.87), bullish 128,869.41-130,641.56 (distance 5,731.06), bullish 127,172.19-128,236.62 (distance 8,136.00), bearish 147,877.86-148,634.94 (distance 11,505.24)
-- FVG 1h (unfilled): bearish 136,725.72-137,198.24 (distance 353.10), bearish 138,134.90-138,486.09 (distance 1,762.28), bearish 141,331.84-141,411.83 (distance 4,959.21), bearish 147,859.54-148,868.53 (distance 11,486.92)
-- Sweeps (24h): prev_asia_low 135,432.24 (extreme 135,390.02), prev_prior_day_low 135,432.24 (extreme 135,390.02), prev_london_low 135,688.68 (extreme 135,624.59), prev_london_high 136,622.21 (extreme 136,648.14), prior_day_high 136,622.21 (extreme 136,648.14), asia_high 136,212.30 (extreme 136,245.61), prev_asia_high 136,426.67 (extreme 136,436.34)
+```text
+05:40  report generated
+06:00  report delivered
+07:00  ┌─ NY AM session opens
+08:30  │  📅 Unemployment Claims (High)
+10:00  │  📅 ISM Services PMI (Medium)
+10:00  └─ NY AM session ends
+```
 
-### Watch list `hypothesis` — HYPOTHESIS — not validated
-- Rule fade-v0 · z -1.92 · threshold 1.50
-- fade-v0 long-side limit at 135,797.65 (london_low) · stop 129,634.35 · target 136,648.14 (london_high) · R 0.14 · size 0.0081 units ≈ $1,102 for $50 risk · valid until 2026-12-06 05:40 ET
+## How to read the labels
 
-### Volatility outlook `baseline-under-test` — baseline — under test
-- Session 07:00-10:00 ET: forecast 0.36% (σ over window) · climatology 0.75% · last realised 0.44% · QLIKE 30d: HAR 0.1331 vs climatology 0.2660 (n=30)
-- Next 24h 05:40-05:40 ET: forecast 1.45% (σ over window) · climatology 2.09% · last realised 1.14% · QLIKE 30d: HAR 0.1625 vs climatology 0.2506 (n=30)
+| Label | Meaning |
+| :-- | :-- |
+| `descriptive` | Measured from data. No claim about the future. |
+| `hypothesis` | A rule under forward test in the ledger. **Not validated.** |
+| `baseline-under-test` | A simple forecast scored against a naive benchmark. Not proven. |
+| `validated` | Approved by the frozen grader. Nothing in v0 has this label. |
 
-### Context `descriptive`
-- Funding: last 0.0012% · 7d mean 0.0017% · prev 7d 0.0002% · trend rising · APR 7d 14.64% · longs pay
-- Freshness: last 5m bar 2026-12-03T10:35:00+00:00 to 2026-12-03T10:40:00+00:00 UTC · age 0.0 min · max 10 min · fresh
+---
 
-## ETH
+## ₿ BTC — 136,373
 
-### Regime `descriptive`
-- Daily: trend up · close 7,020.82 vs SMA20 6,423.35 (5-bar slope 5.33%) · %B 0.97
-- 4h: trend up · close 7,040.09 vs EMA50 6,689.40 · above EMA50 yes · %B 0.90
-- ATR(14): $203.34 (2.90%) · z 2.94 · stretched yes
+### 1 · Regime `descriptive`
 
-### Levels (ICT) `descriptive`
-- Session levels:
-  - prior_day_high: 7,038.38 (high)
-  - prior_day_low: 6,900.54 (low)
-  - prior_week_high: 6,689.23 (high)
-  - prior_week_low: 6,281.10 (low)
-  - midnight_open: 7,020.82 (open)
-  - asia_high: 7,038.38 (high)
-  - asia_low: 6,988.89 (low)
-  - london_high: 7,053.07 (high)
-  - london_low: 7,020.44 (low)
-- FVG 4h (unfilled): bullish 6,961.34-6,985.96 (distance 50.84), bullish 6,919.50-6,920.48 (distance 116.32), bullish 6,894.25-6,898.74 (distance 138.06), bullish 6,790.83-6,802.58 (distance 234.22)
-- FVG 1h (unfilled): bullish 6,984.04-6,987.74 (distance 49.06), bullish 6,964.58-6,969.59 (distance 67.20), bullish 6,891.66-6,894.44 (distance 142.35), bullish 6,837.34-6,850.99 (distance 185.81)
-- Sweeps (24h): prev_london_low 6,925.86 (extreme 6,924.59), prev_london_high 6,957.38 (extreme 6,957.54), london_low 7,020.44 (extreme 7,020.00), asia_high 7,038.38 (extreme 7,041.21), prior_day_high 7,038.38 (extreme 7,041.21)
+| Timeframe | Trend | Close | SMA20 | SMA20 slope (5 bars) | EMA50 | %B |
+| :-- | :-- | --: | --: | --: | --: | --: |
+| Daily | 📉 down | 135,834.17 | 143,738.50 | −1.46% | — | 0.08 |
+| 4h | 📉 down | 136,061.30 | 136,795.00 | −0.24% | 139,418.60 | 0.30 |
 
-### Watch list `hypothesis` — HYPOTHESIS — not validated
-- Rule fade-v0 · z 2.94 · threshold 1.50
-- fade-v0 short-side limit at 7,038.38 (prior_day_high, swept) · stop 7,343.38 · target 6,900.54 (prior_day_low) · R 0.45 · size 0.1639 units ≈ $1,154 for $50 risk · valid until 2026-12-06 05:40 ET
+> Price is **stretched below its 20-day average (−1.92 ATR)**. Typical daily range (ATR14) is **3.02%** ($4,108.86). %B reads 0 at the lower Bollinger band and 1 at the upper; |z| ≥ 1.5 counts as stretched.
 
-### Volatility outlook `baseline-under-test` — baseline — under test
-- Session 07:00-10:00 ET: forecast 0.51% (σ over window) · climatology 0.75% · last realised 0.26% · QLIKE 30d: HAR 0.5957 vs climatology 0.3485 (n=30)
-- Next 24h 05:40-05:40 ET: forecast 1.59% (σ over window) · climatology 2.10% · last realised 1.01% · QLIKE 30d: HAR 3.6578 vs climatology 0.2776 (n=30)
+### 2 · Key levels (ICT) `descriptive`
 
-### Context `descriptive`
-- Funding: last 0.0012% · 7d mean 0.0017% · prev 7d 0.0002% · trend rising · APR 7d 14.64% · longs pay
-- Freshness: last 5m bar 2026-12-03T10:35:00+00:00 to 2026-12-03T10:40:00+00:00 UTC · age 0.0 min · max 10 min · fresh
+Where price sits among today's levels, from high to low. ⚡ marks a level swept in the last 24h (a wick through it, then a close back inside).
 
-## Calendar `descriptive`
-- 08:30 ET · Unemployment Claims · High
-- 10:00 ET · ISM Services PMI · Medium
+```text
+ 148,379.60 ┤   Prior week high   +8.80%   +2.9 ATR
+ 136,648.14 ┤   London high       +0.20%   +0.1 ATR
+ 136,622.21 ┤ ⚡ Prior day high    +0.18%   +0.1 ATR
+▶136,372.62 ┼──── PRICE NOW
+ 136,212.30 ┤ ⚡ Asia high         −0.12%   −0.0 ATR
+ 135,834.17 ┤   Midnight open     −0.39%   −0.1 ATR
+ 135,797.65 ┤   London low        −0.42%   −0.1 ATR
+ 135,096.02 ┤   Asia low          −0.94%   −0.3 ATR
+ 135,096.02 ┤   Prior day low     −0.94%   −0.3 ATR
+ 134,680.16 ┤   Prior week low    −1.24%   −0.4 ATR
+```
 
-## Forward ledger `hypothesis`
+| Level | Price | From price | In ATR | Set at (ET) | Swept 24h |
+| :-- | --: | --: | --: | :-- | :-- |
+| Prior week high | 148,379.60 | +8.80% | +2.92 | Mon 00:00 |  |
+| London high | 136,648.14 | +0.20% | +0.07 | Thu 05:00 |  |
+| Prior day high | 136,622.21 | +0.18% | +0.06 | Thu 00:00 | ⚡ yes |
+| Asia high | 136,212.30 | −0.12% | −0.04 | Thu 00:00 | ⚡ yes |
+| Midnight open | 135,834.17 | −0.39% | −0.13 | Thu 00:00 |  |
+| London low | 135,797.65 | −0.42% | −0.14 | Thu 05:00 |  |
+| Asia low | 135,096.02 | −0.94% | −0.31 | Thu 00:00 |  |
+| Prior day low | 135,096.02 | −0.94% | −0.31 | Thu 00:00 |  |
+| Prior week low | 134,680.16 | −1.24% | −0.41 | Mon 00:00 |  |
+
+**Unfilled fair value gaps** (nearest first)
+
+| TF | Type | Zone | Distance | Formed (ET) |
+| :-- | :-- | --: | --: | :-- |
+| 4h | 🟢 bullish | 134,420.72 – 135,772.75 | 599.87 | Tue 03 Nov 03:00 |
+| 4h | 🟢 bullish | 128,869.41 – 130,641.56 | 5,731.06 | Sun 01 Nov 23:00 |
+| 4h | 🟢 bullish | 127,172.19 – 128,236.62 | 8,136.00 | Sat 31 Oct 08:00 |
+| 4h | 🔴 bearish | 147,877.86 – 148,634.94 | 11,505.24 | Tue 17 Nov 23:00 |
+| 1h | 🔴 bearish | 136,725.72 – 137,198.24 | 353.10 | Tue 01 Dec 06:00 |
+| 1h | 🔴 bearish | 138,134.90 – 138,486.09 | 1,762.28 | Mon 30 Nov 18:00 |
+| 1h | 🔴 bearish | 141,331.84 – 141,411.83 | 4,959.21 | Sat 28 Nov 22:00 |
+| 1h | 🔴 bearish | 147,859.54 – 148,868.53 | 11,486.92 | Tue 17 Nov 20:00 |
+
+**Liquidity sweeps, last 24h**
+
+| Level | Side | Level price | Wick to | Closed at | When (ET) |
+| :-- | :-- | --: | --: | --: | :-- |
+| Yesterday's asia low | low (wick below) | 135,432.24 | 135,390.02 | 135,551.96 | Wed 21:45 |
+| Yesterday's prior day low | low (wick below) | 135,432.24 | 135,390.02 | 135,551.96 | Wed 21:45 |
+| Yesterday's london low | low (wick below) | 135,688.68 | 135,624.59 | 135,722.55 | Thu 01:50 |
+| Yesterday's london high | high (wick above) | 136,622.21 | 136,648.14 | 136,395.17 | Thu 03:50 |
+| Prior day high | high (wick above) | 136,622.21 | 136,648.14 | 136,395.17 | Thu 03:50 |
+| Asia high | high (wick above) | 136,212.30 | 136,245.61 | 136,203.02 | Thu 04:45 |
+| Yesterday's asia high | high (wick above) | 136,426.67 | 136,436.34 | 136,324.67 | Thu 05:25 |
+
+### 3 · Watch list `hypothesis` — HYPOTHESIS — not validated
+
+```text
+fade-v0 decision path for today
+
+ [1] Stretched?   |z| = 1.92 ≥ 1.50 ........ ✔ yes
+        │
+ [2] Direction    stretched DOWN → long-side fade
+        │
+ [3] Entry        nearest low-side level below price
+                  → London low 135,797.65
+        │
+ [4] Stop         entry − 1.5 × ATR (4,108.86) = 129,634.35  (−4.54%)
+        │
+ [5] Target       opposite end of the range → London high 136,648.14
+        │
+ [6] Outcome      R 0.14 · size 0.0081 BTC · valid 72h
+                  (until Sun 06 Dec 05:40 ET), then scored
+```
+
+| Field | Value |
+| :-- | :-- |
+| Rule | fade-v0 |
+| Side | long-side limit (conditional, not an instruction) |
+| Entry | 135,797.65 — London low |
+| Stop | 129,634.35 (−4.54%) |
+| Target | 136,648.14 — London high |
+| Reward / risk | R 0.14 |
+| Size | 0.0081 BTC ≈ $1,102 for $50 risk |
+| Valid until | Sun 06 Dec 05:40 ET |
+
+> Every idea is logged to the forward ledger when it is generated and scored after 72h (fill, then stop, target or timeout). It stays a hypothesis until the ledger says otherwise.
+
+### 4 · Volatility outlook `baseline-under-test` — baseline — under test
+
+| Window | Forecast σ | Usual σ (30d) | Last σ | Vs usual | QLIKE HAR vs usual (30d) |
+| :-- | --: | --: | --: | :-- | --: |
+| NY session 07:00-10:00 ET | 0.36% | 0.75% | 0.44% | quieter than usual | 0.133 vs 0.266 HAR ✔ |
+| Next 24h 05:40-05:40 ET | 1.45% | 2.09% | 1.14% | quieter than usual | 0.163 vs 0.251 HAR ✔ |
+
+> σ is the volatility of 5-minute returns over the window (√ of realised variance). The forecast is a HAR-RV model; "usual" is the 30-day average. QLIKE scores both on the last 30 days; lower is better.
+
+### 5 · Context `descriptive`
+
+| Item | Value |
+| :-- | --: |
+| Funding, last hour | +0.0012% |
+| Funding, 7-day avg | +0.0017% per hour (longs pay) |
+| Funding, prior 7 days | +0.0002% |
+| Funding trend | rising |
+| Funding, annualised (7d) | +14.64% |
+| Last 5m bar | 05:35–05:40 ET (0 min old, limit 10) |
+| Data status | ✅ fresh |
+
+> Positive funding means longs pay shorts (Lighter funding is paid hourly).
+
+---
+
+## Ξ ETH — 7,036.80
+
+### 1 · Regime `descriptive`
+
+| Timeframe | Trend | Close | SMA20 | SMA20 slope (5 bars) | EMA50 | %B |
+| :-- | :-- | --: | --: | --: | --: | --: |
+| Daily | 📈 up | 7,020.82 | 6,423.35 | +5.33% | — | 0.97 |
+| 4h | 📈 up | 7,040.09 | 6,875.77 | +1.81% | 6,689.40 | 0.90 |
+
+> Price is **stretched above its 20-day average (+2.94 ATR)**. Typical daily range (ATR14) is **2.90%** ($203.34). %B reads 0 at the lower Bollinger band and 1 at the upper; |z| ≥ 1.5 counts as stretched.
+
+### 2 · Key levels (ICT) `descriptive`
+
+Where price sits among today's levels, from high to low. ⚡ marks a level swept in the last 24h (a wick through it, then a close back inside).
+
+```text
+ 7,053.07 ┤   London high       +0.23%   +0.1 ATR
+ 7,038.38 ┤ ⚡ Prior day high    +0.02%   +0.0 ATR
+ 7,038.38 ┤ ⚡ Asia high         +0.02%   +0.0 ATR
+▶7,036.80 ┼──── PRICE NOW
+ 7,020.82 ┤   Midnight open     −0.23%   −0.1 ATR
+ 7,020.44 ┤ ⚡ London low        −0.23%   −0.1 ATR
+ 6,988.89 ┤   Asia low          −0.68%   −0.2 ATR
+ 6,900.54 ┤   Prior day low     −1.94%   −0.7 ATR
+ 6,689.23 ┤   Prior week high   −4.94%   −1.7 ATR
+ 6,281.10 ┤   Prior week low   −10.74%   −3.7 ATR
+```
+
+| Level | Price | From price | In ATR | Set at (ET) | Swept 24h |
+| :-- | --: | --: | --: | :-- | :-- |
+| London high | 7,053.07 | +0.23% | +0.08 | Thu 05:00 |  |
+| Prior day high | 7,038.38 | +0.02% | +0.01 | Thu 00:00 | ⚡ yes |
+| Asia high | 7,038.38 | +0.02% | +0.01 | Thu 00:00 | ⚡ yes |
+| Midnight open | 7,020.82 | −0.23% | −0.08 | Thu 00:00 |  |
+| London low | 7,020.44 | −0.23% | −0.08 | Thu 05:00 | ⚡ yes |
+| Asia low | 6,988.89 | −0.68% | −0.24 | Thu 00:00 |  |
+| Prior day low | 6,900.54 | −1.94% | −0.67 | Thu 00:00 |  |
+| Prior week high | 6,689.23 | −4.94% | −1.71 | Mon 00:00 |  |
+| Prior week low | 6,281.10 | −10.74% | −3.72 | Mon 00:00 |  |
+
+**Unfilled fair value gaps** (nearest first)
+
+| TF | Type | Zone | Distance | Formed (ET) |
+| :-- | :-- | --: | --: | :-- |
+| 4h | 🟢 bullish | 6,961.34 – 6,985.96 | 50.84 | Wed 02 Dec 19:00 |
+| 4h | 🟢 bullish | 6,919.50 – 6,920.48 | 116.32 | Wed 02 Dec 07:00 |
+| 4h | 🟢 bullish | 6,894.25 – 6,898.74 | 138.06 | Wed 02 Dec 03:00 |
+| 4h | 🟢 bullish | 6,790.83 – 6,802.58 | 234.22 | Mon 30 Nov 23:00 |
+| 1h | 🟢 bullish | 6,984.04 – 6,987.74 | 49.06 | Wed 02 Dec 15:00 |
+| 1h | 🟢 bullish | 6,964.58 – 6,969.59 | 67.20 | Wed 02 Dec 14:00 |
+| 1h | 🟢 bullish | 6,891.66 – 6,894.44 | 142.35 | Tue 01 Dec 22:00 |
+| 1h | 🟢 bullish | 6,837.34 – 6,850.99 | 185.81 | Tue 01 Dec 12:00 |
+
+**Liquidity sweeps, last 24h**
+
+| Level | Side | Level price | Wick to | Closed at | When (ET) |
+| :-- | :-- | --: | --: | --: | :-- |
+| Yesterday's london low | low (wick below) | 6,925.86 | 6,924.59 | 6,937.39 | Wed 09:40 |
+| Yesterday's london high | high (wick above) | 6,957.38 | 6,957.54 | 6,951.93 | Wed 11:35 |
+| London low | low (wick below) | 7,020.44 | 7,020.00 | 7,022.11 | Thu 05:10 |
+| Asia high | high (wick above) | 7,038.38 | 7,041.21 | 7,036.80 | Thu 05:35 |
+| Prior day high | high (wick above) | 7,038.38 | 7,041.21 | 7,036.80 | Thu 05:35 |
+
+### 3 · Watch list `hypothesis` — HYPOTHESIS — not validated
+
+```text
+fade-v0 decision path for today
+
+ [1] Stretched?   |z| = 2.94 ≥ 1.50 ........ ✔ yes
+        │
+ [2] Direction    stretched UP → short-side fade
+        │
+ [3] Entry        nearest high-side level above price (swept preferred)
+                  → Prior day high 7,038.38  ⚡ swept
+        │
+ [4] Stop         entry + 1.5 × ATR (203.34) = 7,343.38  (+4.33%)
+        │
+ [5] Target       opposite end of the range → Prior day low 6,900.54
+        │
+ [6] Outcome      R 0.45 · size 0.1639 ETH · valid 72h
+                  (until Sun 06 Dec 05:40 ET), then scored
+```
+
+| Field | Value |
+| :-- | :-- |
+| Rule | fade-v0 |
+| Side | short-side limit (conditional, not an instruction) |
+| Entry | 7,038.38 — Prior day high ⚡ swept |
+| Stop | 7,343.38 (+4.33%) |
+| Target | 6,900.54 — Prior day low |
+| Reward / risk | R 0.45 |
+| Size | 0.1639 ETH ≈ $1,154 for $50 risk |
+| Valid until | Sun 06 Dec 05:40 ET |
+
+> Every idea is logged to the forward ledger when it is generated and scored after 72h (fill, then stop, target or timeout). It stays a hypothesis until the ledger says otherwise.
+
+### 4 · Volatility outlook `baseline-under-test` — baseline — under test
+
+| Window | Forecast σ | Usual σ (30d) | Last σ | Vs usual | QLIKE HAR vs usual (30d) |
+| :-- | --: | --: | --: | :-- | --: |
+| NY session 07:00-10:00 ET | 0.51% | 0.75% | 0.26% | quieter than usual | 0.596 vs 0.348 usual ✔ |
+| Next 24h 05:40-05:40 ET | 1.59% | 2.10% | 1.01% | quieter than usual | 3.658 vs 0.278 usual ✔ |
+
+> σ is the volatility of 5-minute returns over the window (√ of realised variance). The forecast is a HAR-RV model; "usual" is the 30-day average. QLIKE scores both on the last 30 days; lower is better.
+
+### 5 · Context `descriptive`
+
+| Item | Value |
+| :-- | --: |
+| Funding, last hour | +0.0012% |
+| Funding, 7-day avg | +0.0017% per hour (longs pay) |
+| Funding, prior 7 days | +0.0002% |
+| Funding trend | rising |
+| Funding, annualised (7d) | +14.64% |
+| Last 5m bar | 05:35–05:40 ET (0 min old, limit 10) |
+| Data status | ✅ fresh |
+
+> Positive funding means longs pay shorts (Lighter funding is paid hourly).
+
+---
+
+## 📅 Calendar `descriptive`
+
+| Time (ET) | Event | Impact | Forecast | Previous |
+| :-- | :-- | :-- | :-- | :-- |
+| 08:30 | Unemployment Claims | High | 225K | 221K |
+| 10:00 | ISM Services PMI | Medium | — | — |
+
+## 📒 Forward ledger `hypothesis`
+
+The clean forward test: every watch-list idea since the first report, scored conservatively.
+
 No resolved candidates yet.
 
-## Journal `descriptive`
-For each candidate:
-- Which watch-list level was taken or skipped, and why?
-- Entry, exit and result in R.
-- Emotions and any rule breaks.
-- One lesson.
+## 📝 Journal `descriptive`
+
+Fill this in after the session:
+
+- [ ] Which watch-list levels did I take or skip, and why?
+- [ ] Entry, exit and result in R:
+- [ ] Emotions and any rule breaks:
+- [ ] One lesson for tomorrow:

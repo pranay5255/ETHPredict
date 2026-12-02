@@ -14,17 +14,24 @@ import re
 import subprocess
 import tempfile
 
+from scripts.daily_report import present as p
+
 FORBIDDEN = re.compile(r"\b(buy|buys|buying|sell|sells|selling|long|longs|short|shorts)\b", re.I)
 DATE_TOKEN = re.compile(r"\d{4}-\d{2}-\d{2}")
 TIME_TOKEN = re.compile(r"\d{1,2}:\d{2}")
 NUMBER_TOKEN = re.compile(r"(?<![A-Za-z_\d.])[-+]?\d[\d,]*(?:\.\d+)?(?![A-Za-z_\d])")
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 PROMPT_RULES = (
-    "Write 2-4 plain sentences describing the market setup from the JSON below. "
-    "Use only numbers that appear in the JSON, copied exactly as written (they are already rounded). "
+    "You write the opening line of a morning market brief for a busy reader. "
+    "From the JSON below, write 2-3 short sentences in plain English that say what stands out today: "
+    "the trend, whether price is near or stretched from its average, whether volatility looks quieter or "
+    "busier than usual, which levels were swept, and any calendar event. "
+    "Never write JSON field names or words with underscores. "
+    "Use at most four numbers in total, each copied exactly as it appears in the JSON (thousands separators are fine). "
     "Never use the words buy, sell, long or short. "
-    "No advice or instructions, no markdown. Output only the paragraph."
+    "No advice or instructions, no markdown. Output only the sentences."
 )
+IDENTIFIER = re.compile(r"\b[A-Za-z]\w*_\w+\b")
 
 
 def _numbers(node):
@@ -55,6 +62,9 @@ def check_narrative(text, report) -> tuple[bool, list[str]]:
     for match in FORBIDDEN.finditer(text or ""):
         reasons.append(f"forbidden trade word: {match.group(0)}")
 
+    for match in IDENTIFIER.finditer(text or ""):
+        reasons.append(f"field name in prose: {match.group(0)}")
+
     dump = json.dumps(report)
     remaining = text or ""
 
@@ -68,7 +78,7 @@ def check_narrative(text, report) -> tuple[bool, list[str]]:
             reasons.append(f"time {token} is not in the report")
     remaining = TIME_TOKEN.sub(" ", remaining)
 
-    values = list(_numbers(report))
+    values = list(_numbers(report)) + list(_fact_numbers(report))
     for match in NUMBER_TOKEN.finditer(remaining):
         token = match.group(0)
         cleaned = token.replace(",", "")
@@ -87,86 +97,82 @@ def check_narrative(text, report) -> tuple[bool, list[str]]:
     return not reasons, reasons
 
 
-def _rounded(node):
-    """Round floats to 2 decimals (4 below 0.01) so the model copies readable numbers.
+def _fact_numbers(report):
+    """Numbers shown to the model in prompt_facts (derived from the report, e.g. vol in %)."""
+    try:
+        facts = prompt_facts(report)
+    except Exception:  # a malformed report must not break the checker
+        return
+    text = json.dumps(facts, ensure_ascii=False)
+    for token in NUMBER_TOKEN.findall(DATE_TOKEN.sub(" ", TIME_TOKEN.sub(" ", text))):
+        try:
+            yield float(token.replace(",", ""))
+        except ValueError:
+            continue
 
-    The checker accepts these because it compares each number at its own precision.
+
+def prompt_facts(report) -> dict:
+    """Plain-English facts for the narrative model, derived only from report.json.
+
+    Comparisons are pre-worded ("quieter than usual") so the model does not have to
+    interpret raw fields; numbers are rounded the way the Telegram brief shows them.
     """
-    if isinstance(node, bool) or not isinstance(node, (float, dict, list)):
-        return node
-    if isinstance(node, float):
-        return round(node, 4 if abs(node) < 0.01 else 2)
-    if isinstance(node, dict):
-        return {key: _rounded(value) for key, value in node.items()}
-    return [_rounded(value) for value in node]
-
-
-def build_prompt(report) -> str:
-    """A compact JSON subset plus instructions for the narrative model."""
     symbols: dict[str, dict] = {}
     for symbol, section in (report.get("symbols") or {}).items():
         if section.get("status") != "ok":
-            symbols[symbol] = {"status": "unavailable", "reason": section.get("reason")}
+            symbols[symbol] = {"status": "unavailable"}
             continue
         regime = section.get("regime") or {}
-        daily = regime.get("daily") or {}
-        h4 = regime.get("h4") or {}
-        levels = section.get("levels") or {}
-        session = levels.get("session") or {}
-        watch = section.get("watchlist") or {}
-        candidates = watch.get("candidates") or []
-        volatility = section.get("volatility") or {}
-        context = section.get("context") or {}
-        funding = context.get("funding") or {}
-        freshness = context.get("freshness") or {}
+        vol = (section.get("volatility") or {}).get("session") or {}
+        candidates = (section.get("watchlist") or {}).get("candidates") or []
+        funding = (section.get("context") or {}).get("funding") or {}
+        levels = (section.get("levels") or {}).get("session") or {}
         symbols[symbol] = {
-            "last_price": section.get("last_price"),
-            "regime": {
-                "daily_trend": daily.get("trend"),
-                "h4_trend": h4.get("trend"),
-                "atr14_usd": regime.get("atr14_usd"),
-                "atr14_pct": regime.get("atr14_pct"),
-                "z_sma20_atr": regime.get("z_sma20_atr"),
-                "stretched": regime.get("stretched"),
-            },
-            "session_levels": {
-                name: item.get("price") for name, item in session.items()
-            },
-            "sweeps": [sweep.get("name") for sweep in (levels.get("sweeps") or [])],
-            "watchlist": {
-                "rule_version": watch.get("rule_version"),
-                "candidate": candidates[0] if candidates else None,
-                "note": watch.get("note"),
-            },
-            "volatility": {
-                "session_forecast_vol_pct": (volatility.get("session") or {}).get("forecast_vol_pct"),
-                "next_24h_forecast_vol_pct": (volatility.get("next_24h") or {}).get("forecast_vol_pct"),
-                "qlike_har": (volatility.get("session") or {}).get("qlike_har"),
-                "qlike_climatology": (volatility.get("session") or {}).get("qlike_climatology"),
-            },
-            "funding": {
-                "mean_7d_pct": funding.get("mean_7d_pct"),
-                "trend_7d": funding.get("trend_7d"),
-            },
-            "freshness": {
-                "last_5m_open_utc": freshness.get("last_5m_open_utc"),
-                "age_minutes": freshness.get("age_minutes"),
-                "stale": freshness.get("stale"),
-            },
+            "price": round(section.get("last_price") or 0, 2),
+            "daily trend": (regime.get("daily") or {}).get("trend"),
+            "4-hour trend": (regime.get("h4") or {}).get("trend"),
+            "price versus 20-day average": p.stretch_text(regime.get("z_sma20_atr")),
+            "typical daily range percent": None if p.missing(regime.get("atr14_pct"))
+            else round(regime["atr14_pct"], 2),
+            "NY session volatility forecast percent": None if p.vol_sigma_pct(vol.get("forecast_rv")) is None
+            else round(p.vol_sigma_pct(vol.get("forecast_rv")), 2),
+            "usual NY session volatility percent": None if p.vol_sigma_pct(vol.get("climatology_rv")) is None
+            else round(p.vol_sigma_pct(vol.get("climatology_rv")), 2),
+            "NY session volatility compared with usual": p.vol_compare(vol.get("forecast_rv"),
+                                                                     vol.get("climatology_rv")),
+            "levels swept in the last 24 hours": sorted(
+                p.level_label(name) for name in p.swept_today(section.get("levels"))),
+            "nearest level above": _nearest(section, levels, above=True),
+            "nearest level below": _nearest(section, levels, above=False),
+            "funding": p.funding_text(funding).replace("longs pay shorts", "positive").replace(
+                "shorts pay longs", "negative"),
+            "rule-based watch idea today": "yes" if candidates else "none",
         }
-
     calendar = report.get("calendar") or {}
-    subset = {
-        "report_date": report.get("report_date"),
-        "timezone": report.get("timezone"),
+    return {
+        "date": p.nice_date(report["report_date"]),
         "symbols": symbols,
-        "calendar": [
-            {"time_local": event.get("time_local"), "title": event.get("title"),
-             "impact": event.get("impact")}
-            for event in (calendar.get("events") or [])
-        ],
+        "calendar today (New York time)": [f"{e.get('time_local')} {e.get('title')} ({e.get('impact')} impact)"
+                                           for e in calendar.get("events") or []]
+        if calendar.get("status") == "ok" else "unavailable",
     }
-    return f"{PROMPT_RULES}\n\n{json.dumps(_rounded(subset), sort_keys=True)}"
+
+
+def _nearest(section, levels, above: bool):
+    price_now = section.get("last_price")
+    if p.missing(price_now):
+        return None
+    rows = [(item.get("price"), name) for name, item in levels.items()
+            if not p.missing(item.get("price")) and (item["price"] > price_now if above else item["price"] < price_now)]
+    if not rows:
+        return None
+    value, name = (min if above else max)(rows)
+    return f"{p.level_label(name)} {round(value, 2)}"
+
+
+def build_prompt(report) -> str:
+    """Instructions plus the plain-English facts for the narrative model."""
+    return f"{PROMPT_RULES}\n\n{json.dumps(prompt_facts(report), ensure_ascii=False, indent=1)}"
 
 
 def run_opencode(prompt, model, seconds) -> str:
