@@ -655,7 +655,7 @@ def render_markdown(report: dict) -> str:
     lines.append(f"# NY session report — {report['report_date']} ({tz_name})")
     lines.append("")
     lines.append(
-        f"Generated {_hhmm(schedule['generation_local'])} ET · "
+        f"Generated {pd.Timestamp(report['generated_at_utc']).tz_convert(report['timezone']).strftime('%H:%M')} ET · "
         f"delivery {_hhmm(schedule['delivery_local'])} ET · "
         f"session opens {_hhmm(schedule['session_open_local'])} ET"
     )
