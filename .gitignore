@@ -22,3 +22,6 @@ autoresearch/HUMAN_ALERT
 
 # Local parquet lake for backfilled market data (scripts/lighter_backfill_lake.py)
 data/lake/
+
+# Daily NY-session report outputs and signal ledger (issue #66)
+reports/
