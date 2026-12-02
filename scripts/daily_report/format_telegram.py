@@ -337,3 +337,7 @@ def main() -> None:
         "message_2": str(message_2),
         "narrative": str(narrative_path),
     }))
+
+
+if __name__ == "__main__":
+    main()

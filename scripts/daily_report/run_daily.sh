@@ -135,6 +135,9 @@ fmt_args=(--report-json "$REPORT_JSON" --out-dir "$RUN_DIR")
 timeout "$(remaining)" "$PY" -m scripts.daily_report.format_telegram "${fmt_args[@]}" >"$RUN_DIR/format.json" 2>"$RUN_DIR/format.err"
 rc=$?
 [ "$rc" = 0 ] || fail "format_telegram" "exit $rc: $(tail_err "$RUN_DIR/format.err")"
+[ -s "$RUN_DIR/message_1.txt" ] && [ -s "$RUN_DIR/message_2.txt" ] \
+  || fail "format_telegram" "no message files written: $(tail_err "$RUN_DIR/format.err")"
+log "narrative: $(cat "$RUN_DIR/narrative.json" 2>/dev/null | tr -d '\n' | cut -c1-300)"
 
 # 4. Send at the delivery time. A stale report is still sent (it carries a STALE banner), followed by a
 #    failure notice, and the run exits non-zero.
