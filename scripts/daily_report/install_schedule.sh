@@ -2,7 +2,7 @@
 # Install (or re-install) the Hermes cron job for the daily NY-session report (issue #66).
 #
 # Usage: install_schedule.sh            # recurring job at the configured generation time
-#        install_schedule.sh --test 10m  # one-shot [TEST] run through the same mechanism, N minutes ahead
+#        install_schedule.sh --test 10   # one-shot [TEST] run through the same mechanism, N minutes ahead
 # The cron time comes from configs/daily_report.yaml (generation = session open - deliver_minutes_before
 # - generate_minutes_before_delivery, America/New_York wall clock), so changing the session time in the config
 # and re-running this script moves the job. The job runs a thin wrapper in ~/.hermes/scripts/ that executes
@@ -45,7 +45,9 @@ PY
 }
 
 if [ "${1:-}" = "--test" ]; then
-  DELAY="${2:-10m}"
+  # Hermes reads "10m" as a recurring interval; a one-shot needs an ISO timestamp.
+  MINUTES="${2:-10}"; MINUTES="${MINUTES%m}"
+  DELAY="$(date -u -d "+${MINUTES} min" +%Y-%m-%dT%H:%M:00+00:00)"
   write_wrapper "$SCRIPTS_DIR/daily_report_test.sh" "--test"
   remove_named "$NAME-test"
   hermes cron create "$DELAY" --name "$NAME-test" --script daily_report_test.sh --no-agent \

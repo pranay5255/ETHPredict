@@ -108,7 +108,7 @@ ls -t /root/ethpredict/daily-report/logs/daily_report | head
 # Manual test through the real pipeline (prefix [TEST], no ledger writes, sends immediately):
 DAILY_REPORT_HOME=/root/ethpredict/daily-report /root/ethpredict/daily-report-pinned/scripts/daily_report/run_daily.sh --test
 # One-shot [TEST] through Hermes cron, 10 minutes ahead:
-/root/ethpredict/daily-report-pinned/scripts/daily_report/install_schedule.sh --test 10m
+/root/ethpredict/daily-report-pinned/scripts/daily_report/install_schedule.sh --test 10
 ```
 
 ## Re-pinning to a new tag
