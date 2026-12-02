@@ -31,6 +31,7 @@ from grader.checks import verify_frozen_grader
 from grader.models import sha256_file
 from grader.report import read_report
 
+from .compute import LOCAL_BACKENDS, local_grader_device
 from .decisions import decision, monitor, rescore_saved
 from .journal import Journal, atomic, write_json
 from .protocol import encode, receive, send, unique, verify_source
@@ -43,8 +44,10 @@ ALERT = b'Autoresearch paused. Human review of the private service is required.\
 
 
 def validate_config(config, *, production=True):
-    if set(config) != CONFIG_FIELDS or type(config['version']) is not int or config['version'] != 1:
+    if set(config) - {'grader_device'} != CONFIG_FIELDS or type(config['version']) is not int or config['version'] != 1:
         raise ValueError('Unknown service configuration')
+    if config.get('grader_device', 'auto') not in LOCAL_BACKENDS:
+        raise ValueError('Unknown local grader device')
     for name in ['grader_root', 'private_root', 'public_root', 'dev_lake', 'private_lake', 'gpu_lock']:
         if not isinstance(config[name], str) or not Path(config[name]).is_absolute():
             raise ValueError('Service paths must be explicit absolute paths')
@@ -70,6 +73,7 @@ class Controller:
     def __init__(self, config, *, production=True):
         validate_config(config, production=production)
         self.config = deepcopy(config)
+        self.device = local_grader_device(config.get('grader_device', 'auto'))
         self.root, self.public = Path(config['private_root']), Path(config['public_root'])
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.guard = os.open(self.root/'controller.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
@@ -229,7 +233,7 @@ class Controller:
             '--private-lake', self.config['private_lake'], '--output', str(output),
             '--baseline-cache', str(self.root/'baselines'/tier), '--ledger',
             str(self.journal.path if tier == 'dev' else self.hidden_journal.path),
-            '--trial-id', identity]
+            '--trial-id', identity, '--device', self.device]
         for model, path in self.config['model_paths'].items():
             command += ['--model-path', f'{model}={path}']
         environment = {'PATH': '/usr/bin:/bin', 'HOME': str(self.root), 'PYTHONNOUSERSITE': '1',

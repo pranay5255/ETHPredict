@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import numpy as np
+import pytest
 import torch
 
 from src.experiments.lighter_compare import run_arima_sarimax_smoke, run_experiment
@@ -8,6 +9,16 @@ from src.training.devices import assert_cuda_environment, resolve_training_devic
 from src.training.trainer import hierarchical_training_pipeline
 
 
+requires_cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is unavailable")
+
+
+@pytest.mark.cuda
+@pytest.mark.rtx4090
+@requires_cuda
+@pytest.mark.skipif(
+    torch.cuda.is_available() and "RTX 4090" not in torch.cuda.get_device_name(0),
+    reason="Requires the RTX 4090 workstation",
+)
 def test_uv_torch_sees_cuda_0_rtx_4090():
     name = assert_cuda_environment("RTX 4090")
 
@@ -15,6 +26,8 @@ def test_uv_torch_sees_cuda_0_rtx_4090():
     assert "RTX 4090" in name
 
 
+@pytest.mark.cuda
+@requires_cuda
 def test_one_batch_gpu_training_for_three_model_stack():
     device = resolve_training_device("cuda:0")
     X = torch.randn(8, 4, 5)
@@ -51,6 +64,8 @@ def test_cpu_arima_sarimax_smoke():
     assert np.isfinite(results["sarimax"]["forecast"])
 
 
+@pytest.mark.cuda
+@requires_cuda
 def test_lighter_compare_smoke_end_to_end():
     result = run_experiment(Path("configs/lighter_experiments.yml"), smoke=True, device="cuda:0")
 

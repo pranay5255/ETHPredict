@@ -1,5 +1,76 @@
 # ETHPredict
 
+## Run on CPU, the RTX 4090, or Modal
+
+Use Linux x86-64 with Python 3.13 and uv 0.6.5 or compatible. The public grader
+also needs Landlock ABI 3 or later, `libseccomp.so.2`, and `strace` in
+`/usr/bin` or `/bin`. Fetch the `grader-v1` tag into the checkout.
+
+**CPU-only server**
+
+```bash
+uv sync --locked --no-default-groups --group cpu
+uv run --locked --no-default-groups --group cpu python -m autoresearch.portable preflight --grader
+uv run --locked --no-default-groups --group cpu python -m autoresearch.portable forecast --smoke --output artifacts/predictive
+uv run --locked --no-default-groups --group cpu python -m autoresearch.portable grade --lake "$PUBLIC_DEV_LAKE" --output artifacts/cpu-flat
+```
+
+**RTX 4090 workstation**
+
+```bash
+uv sync --locked
+uv run --locked python -m autoresearch.portable preflight --backend cuda --grader
+uv run --locked python -m autoresearch.portable forecast --backend cuda --smoke --output artifacts/predictive
+uv run --locked python -m autoresearch.portable grade --backend cuda --lake "$PUBLIC_DEV_LAKE" --output artifacts/cuda-flat
+```
+
+Set `PUBLIC_DEV_LAKE` to the directory containing the verified public
+development manifests and partitions. `grade` runs the frozen ETH 1h flat
+control by default and checks its integrity and artifact manifest. The flat
+control may report an economic rejection. Use a new grade output directory on
+each invocation. To grade a candidate, add `--strategy`; the grader can use
+`--baseline-bank` with a comparable verified bank and `--model-path` for
+registered checkpoints.
+
+**GPU jobs from the CPU server**
+
+Configure an authorized Modal profile and select it with `MODAL_PROFILE` if
+needed. Add the optional Modal client to the CPU profile:
+
+```bash
+uv sync --locked --no-default-groups --group cpu --group modal
+uv run --locked --no-default-groups --group cpu --group modal python -m autoresearch.portable preflight --backend modal --enable-modal
+uv run --locked --no-default-groups --group cpu --group modal python -m autoresearch.portable forecast --require-gpu --enable-modal --smoke --output artifacts/predictive
+uv run --locked --no-default-groups --group cpu --group modal modal run -m autoresearch.modal_compute --output artifacts/predictive
+```
+
+For forecasting, automatic selection uses CPU for a CPU-capable job and the
+workstation GPU for a GPU-required job. With Modal enabled, a GPU-required job
+on the CPU server uses Modal. The direct `modal run` command always uses Modal.
+The examples use synthetic observations. To use the verified development lake
+for forecasting, add `--lake "$PUBLIC_DEV_LAKE"`. Authorize submission of those
+public development features with `--allow-modal-dev` when running on Modal.
+
+Each forecast writes a separate attempt, result or failure, and local scored
+predictions under its output directory. Forecasts use a fixed 2-hour
+realized-variance target and a New York session baseline. The runtime trains on a
+purged chronological fit window, returns predictions and provenance, and leaves
+evaluation targets, QLIKE scoring, and trial records on the submitter. A full
+forecast run evaluates five fixed blocks. Commit tracked edits before running so
+the report can identify the exact source revision.
+
+For the private P4 service, stage the reviewed bundle with
+`autoresearch.provision stage --grader-device cpu` on a CPU host or use
+`--grader-device auto` to select the host's local CUDA device when available.
+For a private service deployment use the reviewed runbook, account, and paths.
+[P4 provisioning runbook](context/autoresearch_private_service.md)
+
+Run the focused portable tests with
+`uv run --locked --no-default-groups --group cpu pytest -q tests/test_compute_portability.py tests/test_autoresearch_service.py tests/test_autoresearch_provision.py`.
+On the 4090, use
+`uv run --locked pytest -q -m cuda tests/test_lighter_experiments.py`
+and the frozen-worker preflight above.
+
 ETHPredict researches directional signals using public Lighter ETH perpetual data. The default feature path uses ETH OHLCV CSVs; optional historical side-data groups are coverage gated. A separate five-market mainnet Parquet lake is now collected. Legacy non-Lighter work remains under `archive/legacy_data_sources`.
 
 The current experiment path uses `uv` for dependency management and a CUDA 12.8 PyTorch environment on `cuda:0` for neural training. ARIMA and SARIMAX baselines remain CPU-bound.

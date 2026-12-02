@@ -34,7 +34,6 @@ dependencies = [
     "statsmodels>=0.14.0",
     "ta>=0.10.0",
     "timesfm>=2.0.1",
-    "torch>=2.11.0",
     "tqdm>=4.64.0",
     "trackio>=0.28.0",
     "typer[all]>=0.9.0",
@@ -42,11 +41,26 @@ dependencies = [
     "yfinance>=0.2.0",
 ]
 
+[dependency-groups]
+cpu = ["torch==2.11.0"]
+cuda = ["torch==2.11.0"]
+modal = ["modal==1.4.1"]
+
+[tool.uv]
+default-groups = ["cuda"]
+conflicts = [[{ group = "cpu" }, { group = "cuda" }]]
+
 [tool.uv.sources]
 lighter-sdk = { git = "https://github.com/elliottech/lighter-python.git" }
 torch = [
-    { index = "pytorch-cu128", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { index = "pytorch-cpu", group = "cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { index = "pytorch-cu128", group = "cuda", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [[tool.uv.index]]
 name = "pytorch-cu128"
@@ -55,3 +69,7 @@ explicit = true
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+markers = [
+    "cuda: requires working NVIDIA CUDA",
+    "rtx4090: validates the workstation's RTX 4090",
+]

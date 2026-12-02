@@ -270,7 +270,8 @@ def stage(args):
         'public_root': str(PUBLIC), 'dev_lake': str(installed/'dev-lake'),
         'private_lake': str(SEALED/'lake/lighter'),
         'model_paths': {'timesfm-2.5': str(installed/'models/timesfm-2.5')},
-        'protected_entries': protected, 'agent_uid': metadata['uid'], 'gpu_lock': str(GPU_LOCK)}
+        'protected_entries': protected, 'agent_uid': metadata['uid'], 'gpu_lock': str(GPU_LOCK),
+        'grader_device': args.grader_device}
     write_json(destination/'config.json', config)
     service, sock = units(installed, grp.getgrgid(metadata['gid']).gr_name)
     (destination/'units').mkdir()
@@ -354,6 +355,7 @@ def main(argv=None):
     prepare.add_argument('--workspace', required=True, type=Path)
     prepare.add_argument('--venv', required=True, type=Path)
     prepare.add_argument('--model-path', required=True, type=Path)
+    prepare.add_argument('--grader-device', choices=('auto', 'cpu', 'cuda'), default='auto')
     apply = sub.add_parser('install')
     apply.add_argument('--bundle', required=True, type=Path)
     apply.add_argument('--manifest-sha256', required=True)
