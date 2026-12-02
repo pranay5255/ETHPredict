@@ -123,7 +123,16 @@ def test_generate_narrative_timeout_and_rejection_fall_back(report):
         return "Quiet."
 
     nv.generate_narrative(report, cfg, runner=capture)
-    assert seen["model"] == "m" and seen["seconds"] == 60
+    assert seen["model"] == "m" and seen["seconds"] == 30  # 60 s budget split over 2 attempts
+    calls = []
+
+    def flaky(prompt, model, seconds):
+        calls.append(seconds)
+        if len(calls) == 1:
+            raise subprocess.TimeoutExpired("opencode", seconds)
+        return "Quiet tape."
+
+    assert nv.generate_narrative(report, cfg, runner=flaky)["status"] == "ok" and calls == [30, 30]
     assert "buy" in seen["prompt"].lower() and "number" in seen["prompt"].lower()  # rules stated to the model
     assert nv.generate_narrative(report, {"narrative": {"enabled": False}})["status"] == "disabled"
 

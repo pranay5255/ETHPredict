@@ -175,6 +175,7 @@ def run_opencode(prompt, model, seconds) -> str:
         result = subprocess.run(
             ["opencode", "run", "--archived", "-m", model, prompt],
             capture_output=True,
+            stdin=subprocess.DEVNULL,  # opencode reads a piped stdin and would wait for EOF
             text=True,
             timeout=seconds,
             cwd=workdir,
@@ -203,12 +204,21 @@ def generate_narrative(report, cfg, runner=run_opencode) -> dict:
         return {"status": "disabled", "text": None, "reasons": []}
 
     model = settings.get("model")
-    timeout = settings.get("timeout_seconds")
+    timeout = float(settings.get("timeout_seconds") or 60)
+    attempts = max(1, int(settings.get("attempts", 2)))
+    # opencode sometimes answers in seconds but then hangs before exiting, so the total budget is
+    # split across short attempts instead of one long wait.
+    per_attempt = timeout / attempts
+    raw = None
     try:
         prompt = build_prompt(report)
-        raw = runner(prompt, model, timeout)
-    except subprocess.TimeoutExpired:
-        return {"status": "timeout", "text": None, "reasons": []}
+        for attempt in range(attempts):
+            try:
+                raw = runner(prompt, model, per_attempt)
+                break
+            except subprocess.TimeoutExpired:
+                if attempt == attempts - 1:
+                    return {"status": "timeout", "text": None, "reasons": []}
     except Exception as exc:  # noqa: BLE001 - the pipeline must never crash on the model
         return {"status": "error", "text": None, "reasons": [str(exc)]}
 
