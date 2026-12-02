@@ -92,6 +92,123 @@ The CPU profile returned exit status 1 with the expected prerequisite message
 for explicit CUDA, explicit Modal without the client, and Modal without the
 workload opt-in.
 
-The actual CPU-only server is pending setup. Its clean-checkout CPU install,
-public-dev grade and Modal submission are pending target acceptance. The CPU
-tests and Modal smoke above ran from the workstation.
+The workstation CPU checks above established the dependency and confinement
+behavior before SSH access to the actual CPU-only server was available.
+
+## Transfer the verified revision to the CPU server
+
+The local `artifacts/compute-portability.bundle` is a Git bundle for
+`944ea9797f59fceea9ffb98554db22908c720306`. Its SHA-256 is
+`d3a2d84afaa0b64b53525a7e53491a09c1c1719c9ac869da186c7e898b9dbd4d`.
+It contains the three portability commits above the published PR #64 base
+`05fcd22f2b5d34ec4201aba79e9f6cd4ff5d940f`. Use the separately provisioned,
+verified public development lake and an authorized Modal profile on the server.
+
+After transferring the bundle, fetch it into a clone of the PR #64 base:
+
+```bash
+git clone --single-branch --branch autoresearch/p4-loop https://github.com/pranay5255/ETHPredict.git
+cd ETHPredict
+git bundle verify /path/to/compute-portability.bundle
+git fetch /path/to/compute-portability.bundle refs/heads/codex/compute-portability:refs/heads/codex/compute-portability
+git switch --detach 944ea9797f59fceea9ffb98554db22908c720306
+git diff --exit-code grader-v1 -- grader src strategy
+```
+
+The workstation validation used a new clone of the same base and the same
+bundle fetch. The [CPU server and Modal commands](../README.md#run-on-cpu-the-rtx-4090-or-modal)
+also run from this checkout.
+
+## Checks from a clean bundle checkout
+
+The clone had a clean detached HEAD at the bundled revision. These commands
+ran on the workstation with the verified `PUBLIC_DEV_LAKE`.
+
+```bash
+export UV_PROJECT_ENVIRONMENT=/tmp/ethpredict-portability-clean-cpu-env
+uv sync --locked --no-default-groups --group cpu --quiet
+uv run --locked --no-default-groups --group cpu python -m autoresearch.portable preflight --grader
+uv run --locked --no-default-groups --group cpu pytest -q tests
+export OMP_NUM_THREADS=2
+uv run --locked --no-default-groups --group cpu python -m autoresearch.portable forecast --lake "$PUBLIC_DEV_LAKE" --smoke --output /tmp/ethpredict-portability-clean-cpu-forecast
+uv run --locked --no-default-groups --group cpu python -m autoresearch.portable grade --lake "$PUBLIC_DEV_LAKE" --output /tmp/ethpredict-portability-clean-cpu-grade
+```
+
+```bash
+export UV_PROJECT_ENVIRONMENT=/tmp/ethpredict-portability-cuda-env
+uv run --locked python -m autoresearch.portable preflight --backend cuda --grader
+uv run --locked python -m autoresearch.portable forecast --backend cuda --lake "$PUBLIC_DEV_LAKE" --smoke --output /tmp/ethpredict-portability-clean-cuda-forecast
+```
+
+- The clean CPU install had PyTorch `2.11.0+cpu`, no CUDA runtime or NVIDIA
+  packages, and no Modal client. Landlock ABI 4, libseccomp, and the worker
+  trace passed.
+- The full CPU test suite completed with **566 passed, 12 skipped, and 21
+  warnings** in 454.65 seconds.
+- Both forecasts scored 660 rows from the same revision, with the same data
+  and input hashes. The 4090 preflight passed the worker audit and verified a
+  22,000,000,000-byte VRAM cap.
+- The CPU grade confirmed 225 complete, violation-free worker traces and
+  passed every integrity check. Its grade report SHA-256 is
+  `4eabba6332f4d184fa63a2e6e5f19b8186252f15894b162e7f6afbafbef47998`.
+- In the workstation's separate CPU-and-Modal environment,
+  `uv run --locked --no-default-groups --group cpu --group modal python -m autoresearch.portable preflight --require-gpu --enable-modal`
+  selected Modal automatically and authenticated to the workspace.
+
+## CPU server acceptance at the bundled revision
+
+The target is an Ubuntu 22.04 x86-64 KVM guest reached over SSH. A fresh
+GitHub clone of the P4 base restored the bundle at
+`944ea9797f59fceea9ffb98554db22908c720306`. The worktree was clean and
+`grader-v1` resolved to the same frozen commit. The test directory was
+`/root/ethpredict-portability.LGBNDa`.
+
+For the public grade and forecast, the test directory received 33 verified
+ETH development partitions covering 5-minute and 1-hour candles and hourly
+funding. Every transferred partition matched its source manifest hash and
+contained timestamps within the declared development tier. The transport
+archive SHA-256 was
+`7fa2e678e6ffd141b937775474fa677dcc01950b74ac54af9ce7f8a4f85aaf60`.
+
+```bash
+base=/root/ethpredict-portability.LGBNDa
+cd "$base/source"
+export UV_PYTHON_INSTALL_DIR="$base/python" UV_CACHE_DIR="$base/cache" OMP_NUM_THREADS=2
+export UV_PROJECT_ENVIRONMENT="$base/venv-cpu"
+"$base/uv" sync --locked --no-default-groups --group cpu --python 3.13.2 --quiet
+"$base/uv" run --locked --no-default-groups --group cpu python -m autoresearch.portable forecast --smoke --output "$base/cpu-forecast"
+"$base/uv" run --locked --no-default-groups --group cpu python -m autoresearch.portable forecast --lake "$base/public-lake" --smoke --output "$base/public-forecast"
+
+export UV_PROJECT_ENVIRONMENT="$base/venv-modal"
+"$base/uv" sync --locked --no-default-groups --group cpu --group modal --python 3.13.2 --quiet
+"$base/uv" run --locked --no-default-groups --group cpu --group modal python -m autoresearch.portable preflight --require-gpu --enable-modal
+"$base/uv" run --locked --no-default-groups --group cpu --group modal python -m autoresearch.portable forecast --require-gpu --enable-modal --smoke --output "$base/modal-forecast"
+```
+
+- The server's CPU-only environment passed inspection. It used PyTorch
+  `2.11.0+cpu` and contained neither NVIDIA packages nor the Modal client.
+- The CPU run scored 660 public forecasts. Its payload SHA-256
+  `4f4820fbc5fa32c827ec0f9616a2482dd131517b651c3744096a1f5549228ed8`
+  matches the workstation's CUDA run from the same checkout revision.
+- Auto selection authenticated using the server's existing Modal profile and
+  submitted one synthetic block. A Tesla T4 returned 228 forecasts. The
+  same evaluator on the server validated the payload and scored the forecasts
+  locally. Its input hash matches the server's local synthetic CPU run, and
+  the result records revision, worker hash, data hash, model, seed and backend.
+  [Server-submitted Modal run](https://modal.com/apps/pranay5255-80470/main/ap-jxgTMp4p0mxBqXctjb7nPf)
+- The server's initial Linux kernel `5.15.0-47-generic` exposed Landlock ABI 1.
+  The frozen grader preflight exited with the expected ABI 3 prerequisite.
+
+After approval, Ubuntu's HWE package was installed with the following command.
+APT planned 14 new packages and zero removals or upgrades. The installer
+created the 6.8 initramfs, the default GRUB entry pointed to
+`6.8.0-149-generic`, and the prior kernel entries were present.
+
+```bash
+DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=180 --no-remove -y install --install-recommends linux-generic-hwe-22.04
+systemctl reboot
+```
+
+After the reboot the host answered ICMP. SSH on port 22 returned
+`Connection refused`. The running kernel, Landlock ABI, and frozen public-dev
+grade on the actual CPU server remain pending console access or SSH recovery.

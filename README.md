@@ -2,7 +2,8 @@
 
 ## Run on CPU, the RTX 4090, or Modal
 
-Use Linux x86-64 with Python 3.13 and uv 0.6.5 or compatible. The public grader
+The commands below were verified on Linux x86-64. Use Python 3.13 and uv 0.6.5
+or compatible. The public grader
 also needs Landlock ABI 3 or later, `libseccomp.so.2`, and `strace` in
 `/usr/bin` or `/bin`. Fetch the `grader-v1` tag into the checkout.
 
