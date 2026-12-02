@@ -209,6 +209,29 @@ DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=180 --no-remove -y
 systemctl reboot
 ```
 
-After the reboot the host answered ICMP. SSH on port 22 returned
-`Connection refused`. The running kernel, Landlock ABI, and frozen public-dev
-grade on the actual CPU server remain pending console access or SSH recovery.
+After the reboot, the host answered ICMP before SSH became available. SSH
+then returned with a new boot ID and kernel `6.8.0-149-generic`. SSH,
+containerd, and Docker were active. The clean checkout and frozen tag verified
+again before grading.
+
+```bash
+base=/root/ethpredict-portability.LGBNDa
+cd "$base/source"
+export UV_PROJECT_ENVIRONMENT="$base/venv-cpu" UV_PYTHON_INSTALL_DIR="$base/python" UV_CACHE_DIR="$base/cache" OMP_NUM_THREADS=2
+"$base/uv" run --locked --no-default-groups --group cpu python -m autoresearch.portable preflight --grader
+"$base/uv" run --locked --no-default-groups --group cpu python -m autoresearch.portable grade --lake "$base/public-lake" --output "$base/public-flat-grade-944ea97"
+```
+
+- The CPU server passed the frozen worker preflight with Landlock ABI 4,
+  libseccomp, and a complete strace audit.
+- The ETH 1-hour public-dev flat control completed all 225 worker calls.
+  Every call had a complete trace with zero violations. All integrity
+  checks and artifact verification passed. The flat control received the
+  expected economic/statistical rejection at score 0.
+- The server-side report at
+  `/root/ethpredict-portability.LGBNDa/public-flat-grade-944ea97/grade/grade_report.json`
+  has SHA-256 `317bd13606e573b364f1307628962f0ffa2140deec7af71b1229de6ee5053b9c`.
+
+The actual CPU host and RTX 4090 ran the same checkout revision. The Modal
+smoke also originated on the CPU server from that revision. Later
+documentation commits record these measurements.
