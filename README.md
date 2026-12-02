@@ -70,6 +70,7 @@ Run the focused portable tests with
 On the 4090, use
 `uv run --locked pytest -q -m cuda tests/test_lighter_experiments.py`
 and the frozen-worker preflight above.
+[Compatibility verification record](context/compute_portability_verification.md)
 
 ETHPredict researches directional signals using public Lighter ETH perpetual data. The default feature path uses ETH OHLCV CSVs; optional historical side-data groups are coverage gated. A separate five-market mainnet Parquet lake is now collected. Legacy non-Lighter work remains under `archive/legacy_data_sources`.
 
