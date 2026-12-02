@@ -45,7 +45,10 @@ def observations(lake: Path | None):
         dev = load_tiers()["dev"]
         stop = dev.end_ms
         start = max(dev.start_ms, stop - 14 * 24 * 60 * 60 * 1_000)
-        candles = LakeLoader(lake).load("ETH", "candles_5m", "5m", start, stop)
+        candles = LakeLoader(lake).load(
+            "ETH", "candles_5m", "5m",
+            pd.Timestamp(start, unit="ms", tz="UTC"), pd.Timestamp(stop, unit="ms", tz="UTC"),
+        )
         frame = candles.frame[["available_at_ms", "close"]]
         identity = {"kind": "public-dev", "source": candles.provenance}
     return frame, identity

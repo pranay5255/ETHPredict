@@ -4,10 +4,12 @@ from hashlib import sha256
 from types import SimpleNamespace
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from autoresearch import compute, predictive, service
 from autoresearch.forecast_workload import ForecastJob, ForecastResult, encode, worker_sha256
+from grader.data import utc_ms
 
 
 @pytest.mark.parametrize("cuda", [False, True])
@@ -61,6 +63,21 @@ def test_forecast_projects_only_causal_features_and_scores_locally(tmp_path, mon
     with pytest.raises(ValueError, match="--allow-modal-dev"):
         predictive.evaluate(backend, lake=tmp_path, output=tmp_path, seed=17, smoke=True)
     assert len(list(tmp_path.glob("*/failure.json"))) == 1
+
+
+def test_public_forecast_uses_explicit_utc_bounds_inside_dev_tier(tmp_path, monkeypatch):
+    frame = pd.DataFrame({"available_at_ms": [1], "close": [1.0]})
+    dev = predictive.load_tiers()["dev"]
+
+    def load(market, dataset, resolution, start, end):
+        assert (market, dataset, resolution) == ("ETH", "candles_5m", "5m")
+        assert dev.start_ms <= utc_ms(start) < utc_ms(end) == dev.end_ms
+        return SimpleNamespace(frame=frame, provenance={"manifest_sha256": "a" * 64})
+
+    monkeypatch.setattr(predictive, "LakeLoader", lambda root: SimpleNamespace(load=load))
+    observed, identity = predictive.observations(tmp_path)
+    assert observed.equals(frame)
+    assert identity["kind"] == "public-dev"
 
 
 @pytest.mark.parametrize("tier", ["dev", "shadow"])
