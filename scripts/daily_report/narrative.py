@@ -17,11 +17,11 @@ import tempfile
 FORBIDDEN = re.compile(r"\b(buy|buys|buying|sell|sells|selling|long|longs|short|shorts)\b", re.I)
 DATE_TOKEN = re.compile(r"\d{4}-\d{2}-\d{2}")
 TIME_TOKEN = re.compile(r"\d{1,2}:\d{2}")
-NUMBER_TOKEN = re.compile(r"[-+]?\d[\d,]*(?:\.\d+)?")
+NUMBER_TOKEN = re.compile(r"(?<![A-Za-z_\d.])[-+]?\d[\d,]*(?:\.\d+)?(?![A-Za-z_\d])")
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 PROMPT_RULES = (
     "Write 2-4 plain sentences describing the market setup from the JSON below. "
-    "Use only numbers that appear in the JSON, copied exactly. "
+    "Use only numbers that appear in the JSON, copied exactly as written (they are already rounded). "
     "Never use the words buy, sell, long or short. "
     "No advice or instructions, no markdown. Output only the paragraph."
 )
@@ -85,6 +85,20 @@ def check_narrative(text, report) -> tuple[bool, list[str]]:
             reasons.append(f"number {token} is not in the report")
 
     return not reasons, reasons
+
+
+def _rounded(node):
+    """Round floats to 2 decimals (4 below 0.01) so the model copies readable numbers.
+
+    The checker accepts these because it compares each number at its own precision.
+    """
+    if isinstance(node, bool) or not isinstance(node, (float, dict, list)):
+        return node
+    if isinstance(node, float):
+        return round(node, 4 if abs(node) < 0.01 else 2)
+    if isinstance(node, dict):
+        return {key: _rounded(value) for key, value in node.items()}
+    return [_rounded(value) for value in node]
 
 
 def build_prompt(report) -> str:
@@ -152,7 +166,7 @@ def build_prompt(report) -> str:
             for event in (calendar.get("events") or [])
         ],
     }
-    return f"{PROMPT_RULES}\n\n{json.dumps(subset, sort_keys=True)}"
+    return f"{PROMPT_RULES}\n\n{json.dumps(_rounded(subset), sort_keys=True)}"
 
 
 def run_opencode(prompt, model, seconds) -> str:

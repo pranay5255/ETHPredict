@@ -44,5 +44,5 @@ har:
 telegram_target: telegram
 narrative:
   enabled: true
-  model: "openrouter/deepseek/deepseek-v4.1-flash-1017#high"
+  model: "openrouter/deepseek/deepseek-v4.1-flash-1017"  # "#high" reasoning took >60 s; plain answers in ~6 s
   timeout_seconds: 60

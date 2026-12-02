@@ -91,6 +91,8 @@ def test_check_narrative_numbers_must_come_from_json(report):
     good = f"BTC trades near {price:,.2f} with daily ATR around {atr_pct:.2f}% on 2026-12-03."
     ok, reasons = nv.check_narrative(good, report)
     assert ok, reasons
+    ok, reasons = nv.check_narrative("BTC H4 and ATR14 over 7d and 24h.", report)
+    assert ok, reasons  # digits inside names are not numeric claims
     ok, reasons = nv.check_narrative("BTC may reach 123456.78 today.", report)
     assert not ok and any("123456.78" in r for r in reasons)
 
